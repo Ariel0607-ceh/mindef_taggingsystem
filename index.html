@@ -368,7 +368,7 @@ function showPick(isbn, list, reason){
   const c=document.createElement('button'); c.textContent='Cancel';
   c.addEventListener('click',()=>{ hidePick(); msg(''); $('isbn').focus(); });
   p.appendChild(c);
-  msg(list[0].t,'warn'); if(reason==='diff') notify(h.textContent+' ['+list.map(x=>x.c).join(' / ')+'] '+list[0].t);
+  msg(list[0].t,'warn'); notify(h.textContent+' ['+list.map(x=>x.c).join(' / ')+'] '+list[0].t);
 }
 function showWarn(isbn,e,sel,src){
   const p=$('pick'); p.hidden=false; p.innerHTML='';
@@ -403,13 +403,14 @@ function showRowPick(isbn,e){
   c.addEventListener('click',()=>{ hidePick(); msg(''); inp.focus(); });
   p.appendChild(c);
   msg(e.t,'warn');
+  notify(h.textContent+'\n'+e.t+'\n'+e.rows.slice(0,8).map(r=>'• No. '+(r.n==null?'-':r.n)+' · Qty '+r.q+(r.s?' · '+String(r.s).trim():'')+(r.e?' · '+r.e:'')+' · Excel row '+r.x+(r.h===''?' · NOT highlighted':'')).join('\n'));
 }
 function hidePick(){ pending=null; $('pick').hidden=true; }
 
 function handle(raw){
   raw = raw.trim(); if(!raw) return;
   hidePick();
-  if(!Object.keys(DATA).length){ msg('No data loaded. Click “Upload source Excel” first.','err'); beep(); return; }
+  if(!Object.keys(DATA).length){ msg('No data loaded. Click “Upload source Excel” first.','err'); notify('No data loaded: scan attempted before uploading the Excel files.'); beep(); return; }
   let r = lookup(raw);
   if(!r){
     const d = raw.replace(/[\s-]/g,'');
@@ -434,6 +435,7 @@ function showBookPick(matches,d){
     p.appendChild(b);
   });
   const c=document.createElement('button'); c.textContent='Cancel'; c.addEventListener('click',()=>{hidePick();inp.focus();}); p.appendChild(c);
+  notify(h.textContent+' '+matches.slice(0,5).map(m=>m.list[0].c+' No. '+m.list[0].n+' '+m.list[0].t.slice(0,40)).join(' | '));
   if(matches.length>30) msg('Showing 30 of '+matches.length+'. Type more digits to narrow down.','warn'); else msg('');
 }
 function routeEntry(r){
