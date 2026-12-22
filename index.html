@@ -27,6 +27,9 @@
   .dq select{font:inherit;font-size:14px;font-weight:600;padding:8px;border:2px solid var(--accent);border-radius:8px;background:#fff}
   .dq input:disabled{opacity:.35;border-color:var(--line)}
   .dq input{width:64px;font:inherit;font-size:20px;font-weight:700;text-align:center;padding:6px;border:2px solid var(--accent);border-radius:8px}
+  .opt{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;padding:0 14px;background:#fff;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+  .opt input{width:20px;height:20px;accent-color:var(--accent)}
+  .opt .lbl{color:var(--muted);font-weight:400}
   .msg{min-height:26px;font-size:15px;margin:2px 0 10px;font-weight:600}
   .msg.ok{color:var(--ok)} .msg.err{color:var(--err)} .msg.warn{color:var(--warn)}
   .pick{background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:12px 14px;margin-bottom:12px}
@@ -130,6 +133,7 @@
     <input id="isbn" class="scan" type="text" inputmode="numeric" autocomplete="off" autofocus placeholder="ISBN, last 6 digits or Category No.">
     <label class="dq">Qty for new titles <select id="qtymode"><option value="def">Use default</option><option value="xl">From Excel</option></select> <input id="defqty" type="number" min="1" value="1" title="Default qty"></label>
     <button class="primary" id="print">🖨 Print label</button>
+    <label class="opt"><input type="checkbox" id="h14"> Box height 14 cm <span class="lbl">(9 titles per box)</span></label>
     <button id="addrow">＋ Add row</button>
     <button class="danger" id="clear">New box</button>
   </div>
@@ -169,7 +173,7 @@
     </table>
     <div id="more"></div>
   </div>
-  <p class="hint no-print">New titles get the preset default qty, or the qty from your Excel (total of all rows for that ISBN) if you pick From Excel; if Excel has no qty it falls back to the default. Scanning the same ISBN again adds it on a new row. Typing only the last 6 digits of the ISBN works too, and so does a Category No. (the No. column in your Excel). Smart Forum and J4 titles never show or print an E/DO; Sufriz Niaga titles do. Rows that are not highlighted, or whose E/DO number differs from the box, trigger a warning before they are added. The No. column follows the NO CATEGORY column from your Excel. Click any No., Qty, Title or Category on the label to edit it, the red × beside a row deletes it (empty rows are not printed), ＋ Add row for a manual title. Each box holds 10 titles; the 11th title starts a new box below (no category row) that prints on page 2, and so on.</p>
+  <p class="hint no-print">New titles get the preset default qty, or the qty from your Excel (total of all rows for that ISBN) if you pick From Excel; if Excel has no qty it falls back to the default. Scanning the same ISBN again adds it on a new row. Typing only the last 6 digits of the ISBN works too, and so does a Category No. (the No. column in your Excel). Smart Forum and J4 titles never show or print an E/DO; Sufriz Niaga titles do. Rows that are not highlighted, or whose E/DO number differs from the box, trigger a warning before they are added. The No. column follows the NO CATEGORY column from your Excel. Click any No., Qty, Title or Category on the label to edit it, the red × beside a row deletes it (empty rows are not printed), ＋ Add row for a manual title. Each box holds 10 titles (9 if “Box height 14 cm” is ticked); the next title starts a new box below (no category row) that prints on page 2, and so on.</p>
   <div class="cats no-print" id="cats"></div>
 </div>
 
@@ -186,7 +190,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
 <script>
 let DATA = {};
 try{ localStorage.removeItem('sf_data'); localStorage.removeItem('sf_box'); }catch(e){}  // nothing is kept between sessions: data comes only from the Excel files you upload
-const MAXROWS = 10;
+let MAXROWS = 10;   // 9 when the 14 cm box option is ticked
 const $ = id => document.getElementById(id);
 let state = {cat:'', edo:'', items:[]};      // items: {isbn,title,qty}
 let pending = null;
@@ -504,6 +508,9 @@ function syncMode(){ $('defqty').disabled = $('qtymode').value==='xl'; }
 $('qtymode').addEventListener('change',()=>{ syncMode(); try{ localStorage.setItem('sf_qtymode',$('qtymode').value); }catch(e){} inp.focus(); });
 try{ const m=localStorage.getItem('sf_qtymode'); if(m){ $('qtymode').value=m; } }catch(e){}
 syncMode();
+function applyH14(){ MAXROWS = $('h14').checked ? 9 : 10; render(); }
+try{ if(localStorage.getItem('sf_h14')==='1'){ $('h14').checked=true; MAXROWS=9; } }catch(e){}
+$('h14').addEventListener('change',()=>{ try{ localStorage.setItem('sf_h14',$('h14').checked?'1':'0'); }catch(e){} applyH14(); msg($('h14').checked?'14 cm box: 9 titles per box.':'Standard box: 10 titles per box.','ok'); inp.focus(); });
 $('defqty').addEventListener('input',()=>{ try{ localStorage.setItem('sf_defqty',$('defqty').value); }catch(e){} });
 $('edo').addEventListener('input',()=>{ state.edo=$('edo').value.trim(); state.items.forEach(i=>{ if(i.edo!==undefined) i.edo=state.edo; }); save(); fitInputs(); edoState(); });
 $('cat').addEventListener('input',()=>{ fitInputs(); state.cat=$('cat').value.trim().toUpperCase()===$('cat').value.trim()?$('cat').value.trim():$('cat').value.trim(); save(); });
